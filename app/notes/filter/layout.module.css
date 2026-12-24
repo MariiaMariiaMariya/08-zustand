@@ -1,0 +1,21 @@
+.layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 24px;
+}
+
+.sidebar {
+  padding: 16px;
+  background-color: #f3f4f6;
+}
+
+.content {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

@@ -1,0 +1,44 @@
+import {
+  dehydrate,
+  HydrationBoundary,
+  QueryClient,
+} from "@tanstack/react-query";
+import { connection } from "next/server";
+import { Suspense } from "react";
+
+import { noteDetailsQueryOptions } from "../../../lib/noteQueries";
+import Loading from "../../loading";
+import NoteDetailsClient from "./NoteDetails.client";
+import { isAxiosError } from "axios";
+import { notFound } from "next/navigation";
+
+interface NoteDetailsPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default function NoteDetailsPage({ params }: NoteDetailsPageProps) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <NoteDetailsContent params={params} />
+    </Suspense>
+  );
+}
+
+async function NoteDetailsContent({ params }: NoteDetailsPageProps) {
+  await connection();
+
+  const { id } = await params;
+  const queryClient = new QueryClient();
+
+  try {
+    await queryClient.query(noteDetailsQueryOptions(id));
+  } catch (error) {
+    notFound();
+  }
+
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <NoteDetailsClient />
+    </HydrationBoundary>
+  );
+}
