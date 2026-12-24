@@ -6,17 +6,16 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
-import Modal from "@/components/Modal/Modal";
-import NoteForm from "@/components/NoteForm/NoteForm";
 import NoteList from "@/components/NoteList/NoteList";
 import Pagination from "@/components/Pagination/Pagination";
 import SearchBox from "@/components/SearchBox/SearchBox";
-import { createNote, deleteNote } from "@/lib/api";
+import { deleteNote } from "@/lib/api";
 import { notesQueryOptions } from "@/lib/noteQueries";
-import type { CreateNoteParams, NoteTag } from "@/types/note";
+import type { NoteTag } from "@/types/note";
 
 import css from "./NotesPage.module.css";
 
@@ -29,20 +28,10 @@ export default function NotesClient({ tag }: NotesClientProps) {
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const notesQuery = useQuery({
     ...notesQueryOptions(page, search, tag),
     placeholderData: keepPreviousData,
-  });
-
-  function refreshNotes() {
-    return queryClient.invalidateQueries({ queryKey: ["notes"] });
-  }
-
-  const createMutation = useMutation({
-    mutationFn: createNote,
-    onSuccess: refreshNotes,
   });
 
   const deleteMutation = useMutation({
@@ -54,7 +43,7 @@ export default function NotesClient({ tag }: NotesClientProps) {
         setPage(page - 1);
       }
 
-      await refreshNotes();
+      await queryClient.invalidateQueries({ queryKey: ["notes"] });
     },
   });
 
@@ -66,15 +55,6 @@ export default function NotesClient({ tag }: NotesClientProps) {
   function handleSearchChange(value: string) {
     setSearchInput(value);
     updateSearch(value);
-  }
-
-  const closeModal = useCallback(() => {
-    setIsModalOpen(false);
-  }, []);
-
-  async function handleCreate(values: CreateNoteParams) {
-    await createMutation.mutateAsync(values);
-    closeModal();
   }
 
   const notes = notesQuery.data?.notes ?? [];
@@ -93,13 +73,9 @@ export default function NotesClient({ tag }: NotesClientProps) {
           />
         )}
 
-        <button
-          className={css.button}
-          type="button"
-          onClick={() => setIsModalOpen(true)}
-        >
+        <Link href="/notes/action/create" className={css.button}>
           Create note +
-        </button>
+        </Link>
       </header>
 
       {notesQuery.isPending && <p role="status">Loading notes…</p>}
@@ -120,12 +96,6 @@ export default function NotesClient({ tag }: NotesClientProps) {
           onDelete={(id) => deleteMutation.mutate(id)}
           isDeleting={deleteMutation.isPending || notesQuery.isPlaceholderData}
         />
-      )}
-
-      {isModalOpen && (
-        <Modal onClose={closeModal} label="Create note">
-          <NoteForm onSubmit={handleCreate} onCancel={closeModal} />
-        </Modal>
       )}
     </main>
   );
